@@ -1,0 +1,52 @@
+name: Build Xynz APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+      - master
+    paths:
+      - 'Xynz.zip'
+      - '.github/workflows/build.yml'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Extract Xynz.zip
+        run: |
+          test -f Xynz.zip
+          mkdir -p project
+          unzip -o Xynz.zip -d project
+
+          if [ -f project/Xynz/settings.gradle.kts ]; then
+            cp -a project/Xynz/. .
+          else
+            cp -a project/. .
+          fi
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Build APK
+        run: |
+          gradle :app:assembleDebug
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Xynz-APK
+          path: app/build/outputs/apk/debug/*.apk
